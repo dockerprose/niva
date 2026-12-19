@@ -1,6 +1,11 @@
 # Niva
 
-Private document Q&A with cited answers. Ask your PDFs, get answers with proof — exact page, highlighted line. No proof, honest "Not found in your documents."
+Private document Q&A with cited answers. Ask your PDFs, get answers with
+proof — exact page, highlighted line. No proof, honest
+"Not found in your documents."
+
+All coded: own auth, own SQLite database, own storage, coded embeddings.
+No external auth or database service.
 
 ## Setup
 
@@ -9,24 +14,27 @@ Private document Q&A with cited answers. Ask your PDFs, get answers with proof �
 git clone https://github.com/dockerprose/niva.git
 cd niva
 cp .env.example .env
-docker compose up --build
+docker compose up --build -d
 ```
-Frontend and backend run on separate ports:
 - Frontend (website): http://localhost:3000
-- Backend (API): http://localhost:8000 — status there, interactive docs at
-  http://localhost:8000/docs
+- Backend (API): http://localhost:8000 — status there, docs at /docs
 
-On AWS open both in the security group: 3000 (frontend) and 8000 (backend).
-The frontend calls the backend on the same host, port 8000.
+On AWS open both in the security group: 3000 and 8000. The frontend
+proxies /api to the backend, so the browser only talks to port 3000.
+Data (database, PDFs, generated secrets) persists in the `niva_data` volume.
 
-Ollama runs as a Docker service and is fetched from there (no API key).
-Pull the model once, then check it is ready:
+One-command AWS essentials (Docker, Compose, Git, secrets, clone):
 ```bash
+./setup-aws.sh
+```
+
+### Ollama (optional, local, no key)
+```bash
+docker compose --profile ollama up -d ollama
 docker compose exec ollama ollama pull llama3.1
 curl http://localhost:8000/settings/providers/ollama
 ```
-Normal chat uses it when the request sets `"provider": "ollama"`.
-Document answers stay cited and extractive either way.
+Never open port 11434 to the internet; compose binds it to localhost.
 
 ### Local (without Docker)
 ```bash
@@ -34,44 +42,49 @@ python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
-# in a second terminal, frontend on its own port:
+# second terminal, frontend on its own port:
 python -m http.server 3000 --directory frontend
 ```
 
 ### Environment
-Copy `.env.example` to `.env` and fill:
-- `SUPABASE_URL` — your Supabase project URL
-- `SUPABASE_ANON_KEY` — publishable/anon key (Settings → API Keys)
-- `NIVA_KEY_ENCRYPTION_SECRET` — secret for encrypting user API keys
-- `OLLAMA_MODEL` — optional, defaults to `llama3.1` (Docker sets `OLLAMA_BASE_URL` itself)
-
-Never commit `.env`.
+Copy `.env.example` to `.env`. Everything is optional for first run:
+- `NIVA_JWT_SECRET`, `NIVA_KEY_ENCRYPTION_SECRET` — leave blank and Niva
+  generates and persists them in the data volume; `setup-aws.sh` also
+  generates them into `.env`. Never commit `.env`.
+- `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` — optional Google login.
+  Create an OAuth client in Google Cloud Console with redirect URI
+  `http://<your-host>:8000/auth/oauth/google/callback`.
+- `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET` — optional Facebook login,
+  redirect URI `http://<your-host>:8000/auth/oauth/facebook/callback`.
+  Until these are set, those buttons honestly say "not configured yet".
+- `SMTP_HOST` etc. — optional password-reset email.
+- `NIVA_CORS_ORIGINS`, `NIVA_FRONTEND_URL` — set to your frontend origin on AWS.
 
 ## Features
-- Documents gallery, search by spoken name ("bike insurance paper")
-- Cited answers, click chip opens exact page
-- Honesty gate: not found means not found
-- Normal AI chat when no document attached
-- Try Demo with sample documents, guest mode, email/Google/Facebook login
-- Bring your own key: Gemini, OpenAI, Claude, OpenRouter, Ollama via Docker
-- Dates/amounts chart, approval-gated reminders
-- 404 page with free-floating object over "forbidden"
-
-## Docs
-- docs/API.md
-- docs/TESTING.md
-- docs/DEPLOY.md
-- docs/DESIGN.md, docs/AGENT.md, docs/PLAN.md
+- Own auth: email+password (hashed), Google, Facebook, guest; Try Demo
+  with sample documents, saves nothing
+- Private per-user gallery, search by spoken name ("bike insurance paper")
+  or inner text; upload validation, download, delete
+- Cited answers; click a chip to see the exact rendered page, highlighted
+- Honesty gate: not found means not found; Hindi/Hinglish questions work
+- Normal AI chat when no document is attached
+- Bring your own key: Gemini (free tier), OpenAI, Claude, OpenRouter —
+  per-user encrypted, masked hint, test/delete; Ollama local, no key
+- Document mode sends only matching excerpts to your provider;
+  citations are attached in code, never invented by the model
+- Dates/amounts/discounts chart with source page; reminders only after approval
+- Chat history, audit log, MCP tool surface (auth-scoped)
+- 404 page: free-floating object over "forbidden", muted, no card
 
 ## Tests
 ```bash
-pytest -q
+python -m pytest -q
 ```
-34 tests pass.
+Unit + integration + system tests. See docs/TESTING.md.
+
+## Docs
+- docs/API.md · docs/TESTING.md · docs/DEPLOY.md · docs/DESIGN-EVALUATION.md
+- SCRUM.md — sprints, mandatory security/frontend gates
 
 ## Deploy
-Dockerization only. Run on AWS yourself:
-```bash
-cp .env.example .env && docker compose up --build -d
-```
-CI/CD and orchestration later.
+Dockerization only; run it on AWS yourself. CI/CD and orchestration later.
