@@ -6,6 +6,16 @@ from .pdf_job import process_pdf_bytes
 from .agent import ask as agent_ask, document_facts, AuditLog, ReminderStore, DEMO_DOCS
 from .mcp_tools import list_tools, call_tool
 app=FastAPI(title="Niva")
+from pathlib import Path
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
+_static=Path(__file__).resolve().parent.parent/"static"
+if _static.exists(): app.mount("/static", StaticFiles(directory=_static), name="static")
+@app.exception_handler(404)
+async def not_found(request, exc):
+    page=_static/"404.html"
+    if page.exists(): return HTMLResponse(page.read_text(), status_code=404)
+    return HTMLResponse("<h1>404 forbidden</h1>", status_code=404)
 _docs=[]; _keys={}; _audit=AuditLog(); _reminders=ReminderStore()
 class KeyIn(BaseModel): provider:str; api_key:str
 def _public(doc): return {k:v for k,v in doc.items() if k!="chunks"}
