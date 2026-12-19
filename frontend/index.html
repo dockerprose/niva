@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Niva — Ask your documents, get proof</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head><body>
+<header class="top"><a class="logo" href="#" data-view="landing">Niva<span>.</span></a>
+<nav><a href="#features" data-view="landing">Features</a><a href="#" data-view="how">How it works</a><a href="#" data-view="keys-page">Bring your key</a></nav>
+<div class="top-actions"><button id="theme" class="ghost" aria-label="Toggle dark mode">◐</button>
+<button class="ghost" data-view="login">Login</button><button class="primary" id="try-demo">Try Demo</button></div></header>
+
+<main>
+<section id="view-landing" class="view active">
+ <div class="hero"><p class="eyebrow">Private PDFs · Cited answers</p>
+ <h1>Ask your documents.<br><em>Get proof, not guesses.</em></h1>
+ <p class="lede">Upload a rent agreement, insurance paper or study notes. Niva answers only from your documents and opens the exact page behind every claim. No proof? It says so.</p>
+ <div class="cta"><button class="primary big" id="try-demo-2">Try Demo</button><button class="ghost big" data-view="login">Login</button></div>
+ <div class="proof-card"><div class="proof-head"><span>rent-agreement.pdf</span><span class="badge">Document mode</span></div>
+ <p class="q">Notice period kitna hai?</p>
+ <p class="a">Notice period is <strong>two months</strong>. <button class="chip" data-proof>1</button></p>
+ <div class="proof-line" id="proof-line">Page 4 — “Either party may terminate this agreement by giving two months’ written notice.”</div></div></div>
+
+ <div id="features" class="band"><h2>One clear job, done honestly</h2><div class="grid">
+  <article><h3>Find the exact file</h3><p>Search your gallery by the name you would say — “bike insurance paper” — or by text inside the file.</p></article>
+  <article><h3>Proof on every claim</h3><p>Numbered citation chips open the exact page with the proving line highlighted.</p></article>
+  <article><h3>Honest not-found</h3><p>If the answer is not in your documents, Niva says “Not found in your documents.” It does not invent.</p></article>
+  <article><h3>Two modes, clearly apart</h3><p>With a document: answers only from it. Without: normal AI chat, no citations.</p></article>
+  <article><h3>Dates &amp; amounts</h3><p>Expiry dates, amounts and discounts extracted with their source page, reminders only after your approval.</p></article>
+  <article><h3>Your key, your documents</h3><p>Gemini, OpenAI, Claude, OpenRouter — or Ollama from Docker, no key at all.</p></article>
+ </div></div>
+ <div class="band alt"><h2>Ask your videos <span class="badge">Coming soon</span></h2><p>Summary points linked to exact timestamps. PDF first.</p></div>
+</section>
+
+<section id="view-how" class="view page"><h1>How it works</h1><ol class="steps">
+<li><strong>Upload a PDF</strong> into your private gallery.</li>
+<li><strong>Niva reads it page by page</strong>, keeping page numbers with every piece.</li>
+<li><strong>Ask in English, Hindi or Hinglish.</strong></li>
+<li><strong>Only matching pieces</strong> go to the provider you chose — never the whole PDF.</li>
+<li><strong>Click a citation chip</strong> and see the exact proving page.</li></ol></section>
+
+<section id="view-keys-page" class="view page"><h1>Bring your key</h1>
+<p>Niva uses your own AI provider key. A free Gemini key works. Keys are stored encrypted on the server and never shown again.</p>
+<div class="grid"><article><h3>Gemini</h3><p>Free tier from Google AI Studio.</p></article>
+<article><h3>OpenAI / Claude / OpenRouter</h3><p>Paste your key in the app under API keys.</p></article>
+<article><h3>Ollama</h3><p>No key. Docker se fetch hoga — the Ollama service runs beside Niva.</p></article>
+<article><h3>No-key answers</h3><p><span class="badge">Coming soon</span></p></article></div></section>
+
+<section id="view-login" class="view page narrow"><h1>Login</h1>
+<label for="email">Email</label><input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+<label for="password">Password</label><input id="password" type="password" placeholder="Your password" autocomplete="current-password">
+<button class="primary big full" id="login-email">Login with email</button>
+<div class="or">or</div>
+<button class="ghost big full" data-auth="Google">Continue with Google</button>
+<button class="ghost big full" data-auth="Facebook">Continue with Facebook</button>
+<button class="ghost big full" id="guest">Continue as guest</button>
+<p class="note" id="login-note">Classic Supabase Auth. Guest mode gives full use without an account.</p></section>
+
+<section id="view-app" class="view app-view">
+ <aside class="side"><div class="side-head"><strong>Documents</strong><span class="badge" id="mode-badge">Demo</span></div>
+  <label class="sr" for="search">Search documents</label><input id="search" placeholder="Search — bike insurance paper">
+  <div id="docs" class="docs"></div>
+  <label class="upload">Upload PDF<input id="upload" type="file" accept="application/pdf" hidden></label>
+  <button class="ghost full" id="open-keys">API keys</button>
+  <button class="ghost full" id="open-facts">Dates &amp; amounts</button>
+ </aside>
+ <div class="chat"><div id="messages" class="messages">
+   <div class="msg bot">Attach a document and ask. Or detach it for normal AI chat.</div></div>
+  <div class="composer"><label class="check"><input type="checkbox" id="use-doc" checked> Use selected document</label>
+  <label class="check">Provider <select id="provider"><option value="">Default</option><option value="ollama">Ollama (Docker, no key)</option><option value="gemini">Gemini</option><option value="openai">OpenAI</option><option value="claude">Claude</option><option value="openrouter">OpenRouter</option></select></label>
+  <div class="row"><input id="question" placeholder="Ask — notice period kitna hai?"><button class="primary" id="ask">Ask</button></div></div>
+ </div>
+ <aside class="proof"><h3>Proof</h3><div id="proof">Click a citation chip in an answer. The exact page and line will appear here.</div>
+ <div id="facts"></div></aside>
+</section>
+
+<section id="view-keys" class="view page narrow"><h1>API keys</h1>
+<p class="note">Keys go to the backend encrypted. They are never shown again.</p>
+<div id="key-fields"></div>
+<label for="ollama-note">Ollama</label>
+<p class="note" id="ollama-note">No API key needed. Docker se fetch hoga. <span id="ollama-status"></span></p>
+<button class="primary big" id="save-keys">Save API keys</button>
+<button class="ghost big" data-view="app">Back to app</button>
+<p class="note" id="keys-note"></p></section>
+</main>
+
+<footer><div class="foot-logo">Niva<span>.</span></div>
+<p>Ask your documents. Get proof.</p>
+<div class="avatar" id="avatar" title="Torque">🤖</div>
+<a href="404.html">404 page</a></footer>
+<script src="app.js"></script>
+</body></html>
