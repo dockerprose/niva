@@ -4,9 +4,10 @@ services:
     ports: ["8000:8000"]
     env_file: [.env]
     environment:
+      - NIVA_DATA_DIR=/data
       - OLLAMA_BASE_URL=http://ollama:11434
-    depends_on:
-      - ollama
+    volumes:
+      - niva_data:/data
   frontend:
     build: ./frontend
     ports: ["3000:3000"]
@@ -14,10 +15,11 @@ services:
       - api
   ollama:
     image: ollama/ollama:latest
-    # Localhost only: the api container reaches Ollama over the compose
-    # network, so 11434 must never be exposed to the internet on AWS.
+    profiles: ["ollama"]
+    # Localhost only: never expose 11434 to the internet on AWS.
     ports: ["127.0.0.1:11434:11434"]
     volumes:
       - ollama_data:/root/.ollama
 volumes:
   ollama_data:
+  niva_data:
