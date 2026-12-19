@@ -1,6 +1,6 @@
 # Niva
 Private document Q&A with cited answers.
-Phase 3 agent: cited retrieval + honesty gate, normal chat mode, demo mode,
-dates/amounts chart data, approval reminders, MCP tools stub, audit log.
+Phases 0-6 done in code: design, backend, agent, TC testing (28 pass), docs, Docker prep.
 Run: cp .env.example .env && docker compose up --build
-Docs: docs/DESIGN.md docs/AGENT.md docs/PLAN.md docs/ARCHITECTURE.md
+Docs: docs/API.md docs/TESTING.md docs/DEPLOY.md
+Live Supabase wiring pending owner keys.
