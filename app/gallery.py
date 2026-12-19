@@ -1,7 +1,17 @@
-def search_documents(docs, q):
+def search_documents(docs,q):
     q=(q or "").lower().strip()
-    if not q: return docs
+    if not q: return list(docs)
+    words=q.split()
     def score(d):
-        hay=f"{d.get('title','')} {d.get('spoken_name','')} {d.get('text','')}".lower()
-        return sum(1 for w in q.split() if w in hay)
-    return sorted([d for d in docs if score(d)>0], key=score, reverse=True)
+        title=(d.get("title") or "").lower(); spoken=(d.get("spoken_name") or "").lower()
+        text=(d.get("text") or "").lower()
+        s=0
+        if q in spoken: s+=10
+        if q in title: s+=8
+        for w in words:
+            if w in spoken: s+=3
+            if w in title: s+=2
+            if w in text: s+=1
+        return s
+    ranked=[(score(d),d) for d in docs]
+    return [d for s,d in sorted(ranked,key=lambda x:x[0],reverse=True) if s>0]
