@@ -139,3 +139,11 @@ def test_cors_restricted(client):
         "Access-Control-Request-Method":"GET"})
     assert r.headers.get("access-control-allow-origin")!="*"
     assert "evil.example" not in (r.headers.get("access-control-allow-origin") or "")
+
+def test_provider_failure_falls_back_to_cited_extract(client,monkeypatch):
+    from app.providers import ProviderError
+    h,_=signup(client); doc=upload(client,h)
+    def boom(*a,**k): raise ProviderError("provider down")
+    monkeypatch.setattr(main_module,"provider_chat",boom)
+    r=client.post("/ask",headers=h,json={"question":"insurance expiry","document_id":doc["id"],"provider":"gemini"})
+    assert r.status_code==200 and r.json()["found"] and r.json()["provider_error"]
