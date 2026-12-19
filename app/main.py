@@ -7,6 +7,11 @@ from .agent import ask as agent_ask, document_facts, AuditLog, ReminderStore, DE
 from .mcp_tools import list_tools, call_tool
 from .providers import ollama_chat, ollama_status, OllamaUnavailable
 app=FastAPI(title="Niva")
+from fastapi.middleware.cors import CORSMiddleware
+# Frontend runs on its own port (3000), backend on 8000 — different origin,
+# same host on localhost/AWS, so CORS must allow the frontend to call us.
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=False,
+                   allow_methods=["*"], allow_headers=["*"])
 from pathlib import Path
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
