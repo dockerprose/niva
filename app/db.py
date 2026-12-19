@@ -7,7 +7,7 @@ from pathlib import Path
 from .config import db_path
 
 SCHEMA="""
-PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;
+PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000; PRAGMA synchronous=NORMAL;
 CREATE TABLE IF NOT EXISTS users(
  id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT UNIQUE, password_hash TEXT,
  name TEXT, provider TEXT NOT NULL DEFAULT 'email', provider_id TEXT,
