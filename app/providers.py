@@ -5,7 +5,7 @@ import httpx
 class ProviderError(RuntimeError): pass
 class OllamaUnavailable(ProviderError): pass
 PROVIDERS=("gemini","openai","claude","openrouter","ollama")
-MODELS={"gemini":os.environ.get("GEMINI_MODEL","gemini-2.0-flash"),
+MODELS={"gemini":os.environ.get("GEMINI_MODEL","gemini-3.5-flash-lite"),
  "openai":os.environ.get("OPENAI_MODEL","gpt-4o-mini"),
  "claude":os.environ.get("CLAUDE_MODEL","claude-3-5-haiku-latest"),
  "openrouter":os.environ.get("OPENROUTER_MODEL","openai/gpt-4o-mini")}
