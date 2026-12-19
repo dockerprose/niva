@@ -404,3 +404,11 @@ $('#ollama-test').onclick=checkOllama;
 renderAuth();
 if(token&&!user){ api('/auth/me').then(d=>setSession(token,d.user)).catch(()=>setSession('','')); }
 route();
+
+// Hide OAuth buttons the owner has not configured yet (no dead ends).
+api('/auth/providers').then(d=>{
+  document.querySelectorAll('[data-oauth]').forEach(b=>{
+    const configured=d[b.dataset.oauth+'_configured'];
+    if(!configured){ b.hidden=true; }
+  });
+}).catch(()=>{});
