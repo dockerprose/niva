@@ -5,6 +5,7 @@ from .gallery import search_documents
 from .pdf_job import process_pdf_bytes
 from .agent import ask as agent_ask, document_facts, AuditLog, ReminderStore, DEMO_DOCS
 from .mcp_tools import list_tools, call_tool
+from .providers import ollama_chat, ollama_status, OllamaUnavailable
 app=FastAPI(title="Niva")
 from pathlib import Path
 from fastapi.responses import HTMLResponse
@@ -22,8 +23,13 @@ def _public(doc): return {k:v for k,v in doc.items() if k!="chunks"}
 def _find(doc_id, demo=False):
     pool=DEMO_DOCS if demo else _docs
     return next((d for d in pool if d.get("id")==str(doc_id)), None)
+@app.get("/")
+def root(): return {"service":"niva","status":"ok","docs":"/docs",
+                    "health":"/health","demo_documents":"/demo/documents"}
 @app.get("/health")
 def health(): return {"status":"ok","service":"niva"}
+@app.get("/settings/providers/ollama")
+def ollama_provider_status(): return ollama_status()
 @app.get("/auth/providers")
 def providers(): return {"providers":["email","google","facebook","guest"],"auth":"supabase"}
 @app.post("/settings/api-keys")
@@ -51,8 +57,15 @@ def ask(body:dict):
     doc=_find(body["document_id"], demo=demo) if body.get("document_id") else None
     if body.get("document_id") and doc is None:
         raise HTTPException(404,"document not found")
-    return agent_ask(body.get("question",""), document=doc,
-                     api_key_present=bool(_keys) or demo, audit=_audit)
+    # Ollama needs no key: it is fetched from its Docker service.
+    # Document mode stays extractive with citations either way.
+    provider = ollama_chat if body.get("provider") == "ollama" else None
+    try:
+        return agent_ask(body.get("question",""), document=doc,
+                         provider=provider,
+                         api_key_present=bool(_keys) or demo, audit=_audit)
+    except OllamaUnavailable as e:
+        raise HTTPException(503, str(e))
 @app.get("/demo/documents")
 def demo_documents(): return {"documents":[_public(d) for d in DEMO_DOCS],"saves_nothing":True}
 @app.get("/documents/{doc_id}/facts")
