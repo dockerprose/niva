@@ -9,7 +9,9 @@ services:
       - ollama
   ollama:
     image: ollama/ollama:latest
-    ports: ["11434:11434"]
+    # Localhost only: the api container reaches Ollama over the compose
+    # network, so 11434 must never be exposed to the internet on AWS.
+    ports: ["127.0.0.1:11434:11434"]
     volumes:
       - ollama_data:/root/.ollama
 volumes:
