@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 — forbidden · Niva</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    min-height:100svh; overflow:hidden; position:relative;
+    background:#f6f1e7; color:#171512;
+    font-family:"Plus Jakarta Sans", system-ui, sans-serif;
+    display:grid; place-items:center;
+  }
+  /* DOWN LAYER: background, 80% of width, written "forbidden" */
+  .bg {
+    position:absolute; inset:0; z-index:0;
+    display:grid; place-items:center; pointer-events:none;
+  }
+  .bg span {
+    width:80vw; text-align:center;
+    font-size:clamp(64px, 15.5vw, 240px);
+    font-weight:800; letter-spacing:-0.04em; line-height:0.95;
+    color:transparent;
+    -webkit-text-stroke:2px rgba(23,21,18,.28);
+    user-select:none; white-space:nowrap;
+  }
+  /* UP LAYER: the object. Free floating. No card. No border. */
+  .object {
+    position:relative; z-index:2;
+    width:min(340px, 62vw);
+    animation:float 4.5s ease-in-out infinite;
+    filter:drop-shadow(0 28px 28px rgba(23,21,18,.22));
+  }
+  .object video, .object img {
+    display:block; width:100%; height:auto;
+    background:transparent; border:0; border-radius:0;
+    /* MP4 has no transparency; its light background multiplies away
+       into the cream page, so the object floats free, no card look. */
+    mix-blend-mode:multiply;
+  }
+  @keyframes float {
+    0%,100% { transform:translateY(0) rotate(-1deg); }
+    50%     { transform:translateY(-14px) rotate(1deg); }
+  }
+  @media (prefers-reduced-motion: reduce) { .object { animation:none; } }
+  .copy {
+    position:relative; z-index:2; text-align:center; margin-top:8px;
+    padding:0 20px;
+  }
+  .copy p { font-size:15px; opacity:.72; margin-bottom:16px; }
+  .copy a {
+    display:inline-block; padding:11px 22px; border-radius:999px;
+    background:#171512; color:#f6f1e7; text-decoration:none;
+    font-weight:700; font-size:14px;
+  }
+  .code {
+    position:absolute; z-index:2; top:22px; left:26px;
+    font-weight:800; letter-spacing:.14em; font-size:13px; opacity:.55;
+  }
+  main { display:grid; justify-items:center; }
+</style>
+</head>
+<body>
+  <div class="bg" aria-hidden="true"><span>forbidden</span></div>
+  <div class="code">404</div>
+  <main>
+    <!-- Drop the two files next to this page with these exact names.
+         muted + playsinline: no music, no sound, ever. -->
+    <div class="object">
+      <video autoplay muted loop playsinline
+             poster="assets/JB_mi_chico_916_first_frame.jpg"
+             src="assets/JB_mi_chico_916.mp4"></video>
+    </div>
+    <div class="copy">
+      <p>This page is not in your documents. It is not anywhere.</p>
+      <a href="index.html">Back to Niva</a>
+    </div>
+  </main>
+</body>
+</html>
