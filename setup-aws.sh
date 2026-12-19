@@ -63,20 +63,21 @@ fi
 cd niva
 [ -f .env ] || cp .env.example .env
 chmod 600 .env
-# Never run with the placeholder secret from .env.example: it encrypts
-# users' API keys, so generate a real one if it is still the placeholder.
-if grep -Eq '^NIVA_KEY_ENCRYPTION_SECRET=(change-me)?$' .env; then
-  secret="$(openssl rand -hex 32)"
-  sed -i "s|^NIVA_KEY_ENCRYPTION_SECRET=.*|NIVA_KEY_ENCRYPTION_SECRET=${secret}|" .env
-  unset secret
-  echo "Generated a fresh NIVA_KEY_ENCRYPTION_SECRET in .env (not printed)."
-fi
+# Generate real secrets if missing/short: they sign JWTs and encrypt API keys.
+for var in NIVA_KEY_ENCRYPTION_SECRET NIVA_JWT_SECRET; do
+  if ! grep -Eq "^${var}=.{20,}" .env; then
+    secret="$(openssl rand -hex 32)"
+    if grep -q "^${var}=" .env; then sed -i "s|^${var}=.*|${var}=${secret}|" .env;
+    else echo "${var}=${secret}" >> .env; fi
+    unset secret; echo "Generated a fresh ${var} in .env (not printed)."
+  fi
+done
 
 echo "Done. Next steps:"
 echo "  1. Log out and back in (docker group), or prefix docker with sudo."
-echo "  2. Edit niva/.env and fill SUPABASE_URL and SUPABASE_ANON_KEY."
+echo "  2. Optional: add Google/Facebook OAuth client ids in niva/.env (see README)."
 echo "  3. cd niva && docker compose up --build -d"
-echo "  4. docker compose exec ollama ollama pull llama3.1"
+echo "  4. Optional Ollama: docker compose --profile ollama up -d ollama && docker compose exec ollama ollama pull llama3.1"
 echo "  5. curl http://localhost:3000/ && curl http://localhost:8000/health"
 echo "     curl http://localhost:8000/settings/providers/ollama"
 echo "Security group: open 3000 (frontend) and 8000 (backend) for public access."
