@@ -7,6 +7,11 @@ services:
       - OLLAMA_BASE_URL=http://ollama:11434
     depends_on:
       - ollama
+  frontend:
+    build: ./frontend
+    ports: ["3000:3000"]
+    depends_on:
+      - api
   ollama:
     image: ollama/ollama:latest
     # Localhost only: the api container reaches Ollama over the compose
