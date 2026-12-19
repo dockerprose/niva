@@ -25,12 +25,15 @@ def retrieve(question, chunks, top_k=3, threshold=0.18):
                   key=lambda x:x["score"], reverse=True)
     hits=[s for s in scored if s["score"]>=threshold][:top_k]
     return hits
+SYN={"expire":{"expiry","expires","expire"},"expiry":{"expire","expires","expiry"},
+     "kab":{"date","expiry"},"kitna":{"amount","rs"},"notice":{"notice"}}
 def _best_sentence(question, text):
     q=set(tokens(question))
+    for w in list(q): q|=SYN.get(w,set())
     sentences=re.split(r"(?<=[.!?])\s+|\n+", text or "")
     sentences=[s.strip() for s in sentences if s.strip()]
     if not sentences: return (text or "").strip()[:300]
-    return max(sentences, key=lambda s: len(q & set(tokens(s))) + (0.5 if re.search(r"\d", s) else 0))
+    return max(sentences, key=lambda s: len(q & set(tokens(s))) + (1.5 if re.search(r"\d", s) else 0))
 NOT_FOUND="Not found in your documents."
 def ask_document(question, chunks, threshold=0.18):
     hits=retrieve(question, chunks, threshold=threshold)
