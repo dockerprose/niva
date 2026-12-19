@@ -11,12 +11,17 @@ cd niva
 cp .env.example .env
 docker compose up --build
 ```
-Open http://localhost:8000
+Open http://localhost:8000 — API status there, interactive docs at
+http://localhost:8000/docs
 
-Ollama runs as a Docker service and is fetched from there:
+Ollama runs as a Docker service and is fetched from there (no API key).
+Pull the model once, then check it is ready:
 ```bash
 docker compose exec ollama ollama pull llama3.1
+curl http://localhost:8000/settings/providers/ollama
 ```
+Normal chat uses it when the request sets `"provider": "ollama"`.
+Document answers stay cited and extractive either way.
 
 ### Local (without Docker)
 ```bash
@@ -30,7 +35,8 @@ uvicorn app.main:app --reload
 Copy `.env.example` to `.env` and fill:
 - `SUPABASE_URL` — your Supabase project URL
 - `SUPABASE_ANON_KEY` — publishable/anon key (Settings → API Keys)
-- `NIVA_MASTER_KEY` — secret for encrypting user API keys
+- `NIVA_KEY_ENCRYPTION_SECRET` — secret for encrypting user API keys
+- `OLLAMA_MODEL` — optional, defaults to `llama3.1` (Docker sets `OLLAMA_BASE_URL` itself)
 
 Never commit `.env`.
 
@@ -54,7 +60,7 @@ Never commit `.env`.
 ```bash
 pytest -q
 ```
-28 tests pass.
+34 tests pass.
 
 ## Deploy
 Dockerization only. Run on AWS yourself:
