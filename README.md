@@ -11,8 +11,13 @@ cd niva
 cp .env.example .env
 docker compose up --build
 ```
-Open http://localhost:8000 — API status there, interactive docs at
-http://localhost:8000/docs
+Frontend and backend run on separate ports:
+- Frontend (website): http://localhost:3000
+- Backend (API): http://localhost:8000 — status there, interactive docs at
+  http://localhost:8000/docs
+
+On AWS open both in the security group: 3000 (frontend) and 8000 (backend).
+The frontend calls the backend on the same host, port 8000.
 
 Ollama runs as a Docker service and is fetched from there (no API key).
 Pull the model once, then check it is ready:
@@ -28,7 +33,9 @@ Document answers stay cited and extractive either way.
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --port 8000
+# in a second terminal, frontend on its own port:
+python -m http.server 3000 --directory frontend
 ```
 
 ### Environment
