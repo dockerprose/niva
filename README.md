@@ -1,6 +1,64 @@
 # Niva
-Private document Q&A with cited answers.
-Phases 0-6 done in code: design, backend, agent, TC testing (28 pass), docs, Docker prep.
-Run: cp .env.example .env && docker compose up --build
-Docs: docs/API.md docs/TESTING.md docs/DEPLOY.md
-Live Supabase wiring pending owner keys.
+
+Private document Q&A with cited answers. Ask your PDFs, get answers with proof — exact page, highlighted line. No proof, honest "Not found in your documents."
+
+## Setup
+
+### Docker (recommended)
+```bash
+git clone https://github.com/dockerprose/niva.git
+cd niva
+cp .env.example .env
+docker compose up --build
+```
+Open http://localhost:8000
+
+Ollama runs as a Docker service and is fetched from there:
+```bash
+docker compose exec ollama ollama pull llama3.1
+```
+
+### Local (without Docker)
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+### Environment
+Copy `.env.example` to `.env` and fill:
+- `SUPABASE_URL` — your Supabase project URL
+- `SUPABASE_ANON_KEY` — publishable/anon key (Settings → API Keys)
+- `NIVA_MASTER_KEY` — secret for encrypting user API keys
+
+Never commit `.env`.
+
+## Features
+- Documents gallery, search by spoken name ("bike insurance paper")
+- Cited answers, click chip opens exact page
+- Honesty gate: not found means not found
+- Normal AI chat when no document attached
+- Try Demo with sample documents, guest mode, email/Google/Facebook login
+- Bring your own key: Gemini, OpenAI, Claude, OpenRouter, Ollama via Docker
+- Dates/amounts chart, approval-gated reminders
+- 404 page with free-floating object over "forbidden"
+
+## Docs
+- docs/API.md
+- docs/TESTING.md
+- docs/DEPLOY.md
+- docs/DESIGN.md, docs/AGENT.md, docs/PLAN.md
+
+## Tests
+```bash
+pytest -q
+```
+28 tests pass.
+
+## Deploy
+Dockerization only. Run on AWS yourself:
+```bash
+cp .env.example .env && docker compose up --build -d
+```
+CI/CD and orchestration later.
