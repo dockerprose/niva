@@ -48,7 +48,11 @@ def test_frontend_static_contract():
     assert "two months" not in html
     assert "404 page" not in html
     assert "data-oauth" in html and "enterApp(false" not in js  # no fake login
-    assert "model_ready" in js
+    # Ollama hosted app mein nahi: app view mein option nahi, sach wala note hai.
+    app_section=html[html.index('id="view-app"'):html.index('id="view-keys"')]
+    assert 'value="ollama"' not in app_section
+    assert "Ollama yahan nahi chalta" in js and "GitHub repo" in js
+    assert "proof-open" in js and 'id="new-chat"' in html and 'id="provider"' in html
     assert "supa"+"base" not in (html+js).lower()
 def test_no_external_auth_db_references():
     bad="supa"+"base"

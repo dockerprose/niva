@@ -5,13 +5,14 @@
 const API = window.NIVA_API || (location.port === '3000' && location.protocol.startsWith('http')
   ? '/api' : `http://${location.hostname}:8000`);
 let demo = false, selected = null, docs = [], signupMode = false;
-let token = localStorage.getItem('niva_token') || '';
-let user = JSON.parse(localStorage.getItem('niva_user') || 'null');
+let token = localStorage.getItem('niva_token') || sessionStorage.getItem('niva_token') || '';
+let user = JSON.parse(localStorage.getItem('niva_user') || sessionStorage.getItem('niva_user') || 'null');
 const $ = s => document.querySelector(s);
 const TITLES = {'landing':'Niva — Ask your documents, get proof','how':'How it works — Niva',
  'keys-page':'Bring your key — Niva','login':'Login — Niva','app':'App — Niva',
  'keys':'API keys — Niva','reset':'Reset password — Niva'};
 function show(name){
+  document.body.dataset.view=name;
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active', v.id==='view-'+name));
   document.title = TITLES[name] || TITLES.landing;
   document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('active', a.dataset.route===name));
@@ -22,31 +23,93 @@ function route(){
   const [path, query] = hash.slice(2).split('?');
   const params = new URLSearchParams(query || '');
   if(params.get('token')){ setSession(params.get('token'), null); history.replaceState(null,'','#/app'); }
-  const map = {'':'landing','features':'landing','how':'how','bring-your-key':'keys-page',
+  const map = {'':'landing','features':'landing','demo':'app','how':'how','bring-your-key':'keys-page',
     'login':'login','app':'app','api-keys':'keys','reset':'reset'};
   const view = map[path] ?? 'landing';
   show(view);
+  // body starts as data-view="landing" in HTML, so track real landing visits
+  // in-session: only those arm a fresh random login panel.
+  if(view==='login') loginPanelArrive(lpFromLanding);
+  lpFromLanding = view==='landing';
   if(path==='features') document.getElementById('features')?.scrollIntoView({behavior:'smooth'});
+  if(path==='demo'){ demo=true; }
   if(view==='app') enterApp(demo && !token);
-  if(view==='keys'){ loadKeys(); checkOllama(); }
+  if(view==='keys'){ loadKeys(); }
   if(view==='reset') sessionStorage.setItem('niva_reset_token', params.get('token')||'');
 }
 window.addEventListener('hashchange', route);
 document.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>location.hash=el.dataset.go);
-document.querySelectorAll('[data-demo]').forEach(el=>el.onclick=()=>{demo=true;location.hash='#/app';route();});
+document.querySelectorAll('[data-demo],[data-demo-link]').forEach(el=>el.onclick=e=>{e.preventDefault();demo=true;location.hash='#/app';route();});
 $('#try-demo').onclick=()=>{demo=true;location.hash='#/app';route();};
 $('#theme').onclick=()=>{document.body.classList.toggle('dark');
   localStorage.setItem('niva_theme',document.body.classList.contains('dark')?'dark':'light');};
 if(localStorage.getItem('niva_theme')==='dark') document.body.classList.add('dark');
-document.querySelector('[data-proof]').onclick=()=>$('#proof-line').classList.toggle('show');
-$('#avatar').onclick=()=>{$('#avatar-note').textContent='Design approved. The rest is on me. — Torque';};
-// subtle cursor motion, landing only
-$('#hero').addEventListener('pointermove',e=>{
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const r=e.currentTarget.getBoundingClientRect();
-  e.currentTarget.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');
-  e.currentTarget.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%');
-});
+// localhost landing: subtle cursor glow (landing only), ticker, hero demo loop
+const glow=$('#glow');
+if(glow&&matchMedia('(pointer:fine)').matches){
+  addEventListener('pointermove',e=>{
+    if(document.body.dataset.view!=='landing') return;
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    glow.style.left=e.clientX+'px'; glow.style.top=e.clientY+'px';
+  },{passive:true});
+}
+const tickerEl=$('#ticker'); if(tickerEl) tickerEl.innerHTML+=tickerEl.innerHTML;
+const demoSamples=[
+  ['Notice period kitna hai?','Notice period <b>30 din</b> ka hai \u2014 either party ko written notice dena hoga. <span class="cite">[1]</span>'],
+  ['Rent kab badhega?','Rent har saal <b>5%</b> badhega, agreement ki anniversary par. <span class="cite">[1]</span>'],
+  ['What is the pet policy?','<b>Not found in your documents.</b> Is agreement me pet policy ka koi clause nahi hai.']];
+const demoQ=$('#demo-q'),demoA=$('#demo-a');
+if(demoQ&&demoA&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  let demoI=0;
+  setInterval(()=>{ if(document.body.dataset.view!=='landing') return;
+    demoI=(demoI+1)%demoSamples.length;
+    demoQ.textContent=demoSamples[demoI][0]; demoA.innerHTML=demoSamples[demoI][1]; },4200);
+}
+// Login right side: six panels, but NO auto-rotation and no sequence. The
+// panel shown stays put for the whole login visit; a fresh arrival from the
+// landing page picks a random one of the six (never the one just shown, so
+// the change is visible). Remembered in localStorage.
+const lpSlides=[...document.querySelectorAll('.lp-slide')];
+const lpDots=document.querySelector('.lp-dots');
+let lpStored=null;
+try{
+  const raw=localStorage.getItem('niva_login_panel');
+  const n=raw===null?NaN:parseInt(raw,10);
+  if(Number.isInteger(n)&&n>=0&&n<lpSlides.length) lpStored=n;
+}catch(e){}
+let lpI=lpStored??0;
+function lpRender(){
+  lpSlides.forEach((s,i)=>{ s.classList.toggle('is-active',i===lpI);
+    s.setAttribute('aria-hidden',i===lpI?'false':'true'); });
+  if(lpDots) [...lpDots.children].forEach((d,i)=>
+    d.setAttribute('aria-current',i===lpI?'true':'false'));
+}
+function lpPersist(){
+  lpStored=lpI;
+  try{ localStorage.setItem('niva_login_panel',String(lpI)); }catch(e){}
+}
+let lpFromLanding=false;
+function loginPanelArrive(fromLanding){
+  if(!lpSlides.length) return;
+  if(fromLanding){
+    // fresh arrival from landing: random panel, different from the last one
+    if(lpStored===null||lpSlides.length<2){
+      lpI=Math.floor(Math.random()*lpSlides.length);
+    }else{
+      let next=lpStored;
+      while(next===lpStored) next=Math.floor(Math.random()*lpSlides.length);
+      lpI=next;
+    }
+    lpPersist();
+  }else if(lpStored===null){
+    lpPersist(); // direct login visit: remember what was shown
+  }
+  lpRender();
+}
+if(lpSlides.length&&lpDots){
+  lpSlides.forEach(()=>lpDots.appendChild(document.createElement('span')));
+  lpRender();
+}
 const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.target.classList.add('in')),{threshold:.12});
 document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 
@@ -65,12 +128,15 @@ async function api(path, opts={}, timeoutMs=20000){
     throw e;
   }finally{ clearTimeout(t); }
 }
-function setSession(t,u){
+function setSession(t,u,keep=true){
   token=t||''; if(u!==null) user=u;
-  if(token){ localStorage.setItem('niva_token',token); demo=false; }
-  else{ localStorage.removeItem('niva_token'); localStorage.removeItem('niva_user'); user=null; }
-  if(user) localStorage.setItem('niva_user',JSON.stringify(user));
-  renderAuth();
+  const store=keep?localStorage:sessionStorage, other=keep?sessionStorage:localStorage;
+  other.removeItem('niva_token'); other.removeItem('niva_user');
+  if(token){ store.setItem('niva_token',token); demo=false; }
+  else{ localStorage.removeItem('niva_token'); localStorage.removeItem('niva_user');
+    sessionStorage.removeItem('niva_token'); sessionStorage.removeItem('niva_user'); user=null; }
+  if(user) store.setItem('niva_user',JSON.stringify(user));
+renderAuth();
 }
 function renderAuth(){
   const chip=$('#user-chip');
@@ -89,10 +155,15 @@ $('#show-password').onclick=()=>{
 };
 $('#toggle-auth').onclick=()=>{
   signupMode=!signupMode;
-  $('#auth-title').textContent=signupMode?'Create account':'Login';
-  $('#login-email').textContent=signupMode?'Create account':'Login with email';
-  $('#toggle-auth').textContent=signupMode?'Already have an account? Login':'New here? Create account';
-  $('#name').hidden=!signupMode; $('#name-label').hidden=!signupMode;
+  $('#auth-title').textContent=signupMode?'Create your account':'Welcome back';
+  $('#auth-mode-note').textContent=signupMode?'Your private documents, answered with proof.':'Pick up your documents and cited answers where you left them.';
+  $('#login-email').textContent=signupMode?'Create account':'Sign in';
+  $('#switch-note').textContent=signupMode?'Already have an account?':'New to Niva?';
+  $('#toggle-auth').textContent=signupMode?'Sign in':'Create a free account';
+  $('#name-wrap').hidden=!signupMode;
+  $('#forgot').hidden=signupMode;
+  $('#password').autocomplete=signupMode?'new-password':'current-password';
+  $('#password').placeholder=signupMode?'At least 8 characters':'Your password';
   $('#login-error').textContent='';
 };
 $('#login-email').onclick=async()=>{
@@ -105,9 +176,9 @@ $('#login-email').onclick=async()=>{
     const data=await api(signupMode?'/auth/signup':'/auth/login',{method:'POST',
       headers:{'Content-Type':'application/json'},
       body:JSON.stringify({email,password,name:$('#name').value.trim()||undefined})});
-    setSession(data.token,data.user); demo=false; location.hash='#/app'; route();
+    setSession(data.token,data.user,$('#keep-signed').checked); demo=false; location.hash='#/app'; route();
   }catch(e){ err.textContent=e.message; }
-  finally{ btn.disabled=false; btn.textContent=signupMode?'Create account':'Login with email'; }
+  finally{ btn.disabled=false; btn.textContent=signupMode?'Create account':'Sign in'; }
 };
 $('#forgot').onclick=async()=>{
   const email=$('#email').value.trim(); const err=$('#login-error');
@@ -245,6 +316,7 @@ function addMsg(text,who,citations=[]){
   return div;
 }
 async function openProof(c){
+  $('#view-app').classList.add('proof-open');
   const box=$('#proof'); box.innerHTML='';
   const head=document.createElement('p');
   head.innerHTML='<strong>Page '+(c.page||'?')+'</strong>'+(c.line_start?` · lines ${c.line_start}–${c.line_end}`:'');
@@ -271,8 +343,8 @@ async function ask(){
   const useDoc=$('#use-doc').checked&&selected;
   if($('#use-doc').checked&&!selected){ err.textContent='Select a document first, or turn off “Use selected document”.'; return; }
   if(demo&&!useDoc){ err.textContent='Demo answers from sample documents. Login for normal chat.'; return; }
-  addMsg(q,'me'); $('#question').value='';
-  const btn=$('#ask'); btn.disabled=true; btn.textContent='Thinking…';
+  addMsg(q,'me'); $('#question').value=''; $('#question').style.height='auto'; document.querySelector('.greeting')?.remove();
+  const btn=$('#ask'); btn.disabled=true; btn.textContent='…';
   const pending=addMsg('Reading the document…','bot');
   try{
     const data=await api('/ask',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -285,12 +357,15 @@ async function ask(){
     const retry=addMsg(e.message,'bot');
     const b=document.createElement('button'); b.className='ghost small'; b.textContent='Retry';
     b.onclick=()=>{retry.remove();$('#question').value=q;ask();}; retry.append(' ',b);
-  }finally{ btn.disabled=false; btn.textContent='Ask'; }
+  }finally{ btn.disabled=false; btn.textContent='↑'; }
 }
 $('#ask').onclick=ask;
-$('#question').addEventListener('keydown',e=>{if(e.key==='Enter')ask();});
+const qBox=$('#question');
+qBox.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask();}});
+qBox.addEventListener('input',()=>{qBox.style.height='auto';qBox.style.height=Math.min(qBox.scrollHeight,160)+'px';});
 // ---- facts + reminders ----
 $('#open-facts').onclick=async()=>{
+  $('#view-app').classList.add('proof-open');
   const box=$('#facts');
   if(!selected){ box.innerHTML='<p class="error">Select a document first.</p>'; return; }
   box.innerHTML='<p class="note">Extracting dates and amounts…</p>';
@@ -332,6 +407,7 @@ function renderReminders(items){
   });
 }
 $('#open-reminders').onclick=async()=>{
+  $('#view-app').classList.add('proof-open');
   if(demo){ $('#reminders').innerHTML='<p class="note">Open Dates &amp; amounts to see demo reminder proposals. Nothing is saved in demo.</p>'; return; }
   try{ const d=await api('/reminders'); renderReminders(d.reminders||[]);
     if(!(d.reminders||[]).length) $('#reminders').innerHTML='<p class="note">No reminders yet. Open Dates &amp; amounts on a document.</p>';
@@ -384,7 +460,7 @@ $('#save-keys').onclick=async()=>{
         body:JSON.stringify({provider:id,api_key:v})});
       saved++; $('#key-'+id).value='';
     }
-    $('#keys-note').textContent=saved?saved+' key(s) saved encrypted.':'Paste at least one key, or use Ollama.';
+    $('#keys-note').textContent=saved?saved+' key(s) saved encrypted.':'Paste at least one key. Bina key sirf cited extract chalega, normal chat nahi.';
     loadKeys();
   }catch(e){ err.textContent=e.message; }
   finally{ btn.disabled=false; btn.textContent='Save API keys'; }
@@ -394,13 +470,23 @@ $('#clear-keys').onclick=async()=>{
     $('#keys-note').textContent='All keys cleared.'; loadKeys();
   }catch(e){ $('#keys-error').textContent=e.message; }
 };
-async function checkOllama(){
-  try{ const s=await api('/settings/providers/ollama');
-    $('#ollama-status').textContent=s.model_ready?'Ready — model '+s.model+' is pulled.'
-      :(s.reachable?'Running, but the model is not pulled yet.':'Not running. Start it with Docker when you want local answers.');
-  }catch(e){ $('#ollama-status').textContent='Status unavailable right now.'; }
+// ---- app shell: proof band, new chat, model note ----
+$('#close-proof').onclick=()=>$('#view-app').classList.remove('proof-open');
+$('#new-chat').onclick=()=>{
+  $('#messages').innerHTML='<div class="msg bot greeting">Nayi chat. Document chuno aur sawal poochho — jawab proof ke saath milega.</div>';
+  $('#view-app').classList.remove('proof-open'); $('#question').focus();
+};
+const MODEL_NOTES={
+ '':'Bina key: sirf document se cited extract milega. Normal AI chat ke liye apni API key lagao (API keys mein).',
+ gemini:'Gemini aapki apni API key se chalega. Key nahi hai toh API keys mein lagao — bina key ye nahi chalega.',
+ openai:'OpenAI aapki apni API key se chalega. Key nahi hai toh API keys mein lagao — bina key ye nahi chalega.',
+ claude:'Claude aapki apni API key se chalega. Key nahi hai toh API keys mein lagao — bina key ye nahi chalega.',
+ openrouter:'OpenRouter aapki apni API key se chalega. Key nahi hai toh API keys mein lagao — bina key ye nahi chalega.'};
+function modelNote(){
+  $('#model-note').textContent=(MODEL_NOTES[$('#provider').value]||'')+
+   ' Ollama yahan nahi chalta — woh sirf GitHub repo (self-host) mein hai.';
 }
-$('#ollama-test').onclick=checkOllama;
+$('#provider').addEventListener('change',modelNote); modelNote();
 renderAuth();
 if(token&&!user){ api('/auth/me').then(d=>setSession(token,d.user)).catch(()=>setSession('','')); }
 route();
@@ -411,4 +497,8 @@ api('/auth/providers').then(d=>{
     const configured=d[b.dataset.oauth+'_configured'];
     if(!configured){ b.hidden=true; }
   });
+  if(!d.google_configured&&!d.facebook_configured){
+    const row=$('#social-row'),orEl=$('#or-divider');
+    if(row) row.hidden=true; if(orEl) orEl.hidden=true;
+  }
 }).catch(()=>{});

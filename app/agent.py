@@ -20,6 +20,24 @@ DEMO_DOCS=[
  {"id":"demo-2","title":"Rent Agreement.pdf","spoken_name":"rent agreement","pages":1,"status":"ready",
   "chunks":[{"id":"demo-2-1","document_id":"demo-2","page":1,"line_start":1,"line_end":3,
              "text":"Rent agreement. Monthly rent Rs 12,000 due on 05/01/2027. Notice period is 30 days."}]}]
+_demo_pdf_cache={}
+def demo_pdf_bytes(doc):
+    """Asal PDF banao demo sample text se — viewer mein wahi file khulti hai,
+    koi nakli image nahi. Sample hai, isliye page par saaf likha hai."""
+    if doc["id"] in _demo_pdf_cache: return _demo_pdf_cache[doc["id"]]
+    try: import pymupdf as fitz
+    except ImportError: import fitz
+    pdf=fitz.open()
+    by_page={}
+    for c in doc.get("chunks",[]): by_page.setdefault(c.get("page",1),[]).append(c.get("text",""))
+    for page_no in range(1,(doc.get("pages") or 1)+1):
+        page=pdf.new_page()  # A4
+        page.insert_text((56,64),doc.get("title","Sample document"),fontsize=17)
+        page.insert_text((56,86),"Niva demo sample document — saves nothing",fontsize=10)
+        body="\n\n".join(by_page.get(page_no,[])) or "Sample page."
+        page.insert_textbox(fitz.Rect(56,116,539,760),body,fontsize=13,lineheight=1.7)
+        page.insert_text((56,800),f"Page {page_no} of {doc.get('pages') or 1}",fontsize=10)
+    data=pdf.tobytes(); _demo_pdf_cache[doc["id"]]=data; return data
 class ReminderStore:
     def __init__(self): self.items=[]; self._ids=itertools.count(1)
     def propose(self,rows):

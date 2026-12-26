@@ -64,6 +64,7 @@ def ask_document(question,chunks,threshold=0.18):
         seen.add(sentence.lower()); i=len(citations)+1
         parts.append(f"{sentence} [{i}]")
         citations.append({"marker":i,"chunk_id":c.get("id"),"document_id":c.get("document_id"),
+            "document_title":c.get("document_title"),
             "page":c.get("page"),"line_start":c.get("line_start"),"line_end":c.get("line_end"),
             "quote":sentence,"score":h["score"]})
     if not citations:
